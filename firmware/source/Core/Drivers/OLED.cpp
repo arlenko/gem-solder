@@ -417,10 +417,16 @@ void OLED::transitionScroll(const bool down, const uint8_t rows, const TickType_
   // display each refresh moves twice the data and sending every pixel row makes
   // the animation noticeably slower. Animate in coarser frames there, while
   // keeping the 32px display's original timing untouched.
-  const uint8_t    pixelsPerFrame = (OLED_HEIGHT > 32) ? 2 : 1;
-  const uint8_t    refreshEvery   = (OLED_HEIGHT > 32) ? 1 : 2;
-  const TickType_t framePeriod    = (OLED_HEIGHT > 32) ? (TICKS_100MS * 2 / 10) : (TICKS_100MS / 7);
-  const uint8_t    frameCount     = (rows + pixelsPerFrame - 1) / pixelsPerFrame;
+  // Animation speed tunables:
+  // pixelsPerFrame - pixel rows shifted per iteration. Higher values finish the
+  //   scroll in fewer frames (faster/steppier); lower values are smoother.
+  const uint8_t pixelsPerFrame = (OLED_HEIGHT > 32) ? 2 : 1;
+  // refreshEvery - push only every Nth frame to the panel. Higher values cut
+  //   blocking I2C traffic, but skipped frames make the motion visibly jump.
+  const uint8_t refreshEvery = (OLED_HEIGHT > 32) ? 1 : 2;
+  // framePeriod - delay between iterations. With pixelsPerFrame it sets the scroll speed.
+  const TickType_t framePeriod = (OLED_HEIGHT > 32) ? (TICKS_100MS / 8) : (TICKS_100MS / 7);
+  const uint8_t    frameCount  = (rows + pixelsPerFrame - 1) / pixelsPerFrame;
 
   uint8_t heightPos = 0;
   for (uint8_t frame = 0; frame < frameCount; frame++) {
