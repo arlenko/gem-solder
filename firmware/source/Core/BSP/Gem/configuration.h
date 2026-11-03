@@ -142,7 +142,6 @@
 #define I2C_SOFT_BUS_1 1
 #define I2C_SOFT_BUS_2 1
 
-#ifdef MODEL_Gem
 #define STAND_SENSE 1
 
 #define OP_AMP_CURRENT_SENSE_Rf         240 * 1000
@@ -181,7 +180,6 @@
 #define TIP_HAS_DIRECT_PWM 1
 #define POW_DC             1
 #define OLED_I2CBB1        1
-#define OLED_128x64        1
 #define OLED_FLIP          1
 #define TEMP_TMP36         1 // Gem uses MCP9700 which has the same characteristics as TMP36
 // #define TIP_TYPE_SUPPORT     1 // Support for tips of different types, i.e. resistance
@@ -192,11 +190,17 @@
 // so we use alternative approach of entering PD debug from system debug menu
 #define PD_DEBUG_ENTER_FROM_SYSTEM_DEBUG
 
-#define WS2812_ENABLE                 1
 #define STATUS_LED_MIN_BRIGHTNESS     0
 #define STATUS_LED_MAX_BRIGHTNESS     100
 #define STATUS_LED_BRIGHTNESS_STEP    5
 #define STATUS_LED_DEFAULT_BRIGHTNESS 100
+
+// Hardware specific defines
+#if defined(HW_REVISION_202608)
+#define OLED_128x32   1
+#define WS2812_ENABLE 1
+#else
+#define OLED_128x64 1
 #endif
 
 #define FLASH_LOGOADDR      (0x08000000 + (62 * 1024))

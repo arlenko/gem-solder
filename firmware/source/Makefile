@@ -5,6 +5,8 @@ endif
 ALL_GEM_MODELS=Gem
 ALL_MODELS=$(ALL_GEM_MODELS)
 
+ALL_HW_REVISIONS=202608
+
 ifneq ($(model),$(filter $(model),$(ALL_MODELS)))
 $(error Invalid model '$(model)', valid options are: $(ALL_MODELS))
 endif
@@ -12,9 +14,11 @@ endif
 # Output folder
 HEXFILE_DIR=Hexfile
 
+HW_REVISION_SUFFIX := $(if $(hw_revision_date),_$(hw_revision_date),)
+
 # Temporary objects folder
 OUTPUT_DIR_BASE=Objects
-OUTPUT_DIR=Objects/$(model)
+OUTPUT_DIR=Objects/$(model)$(HW_REVISION_SUFFIX)
 
 ALL_LANGUAGES=BE BG CS DA DE EL EN ES ET FI FR HR HU IT JA_JP LT NB NL_BE NL PL PT RO RU SK SL SR_CYRL SR_LATN SV TR UK UZ VI YUE_HK ZH_CN ZH_TW
 
@@ -172,10 +176,12 @@ ifdef swd_enable
 GLOBAL_DEFINES+=-DSWD_ENABLE
 endif
 
-ifeq ($(model),$(filter $(model),$(ALL_PINECIL_V2_MODELS)))
-ifdef ws2812b_enable
-	GLOBAL_DEFINES += -DWS2812B_ENABLE
+ifdef hw_revision_date
+ifeq ($(filter $(hw_revision_date),$(ALL_HW_REVISIONS)),)
+$(error Unknown hw_revision_date '$(hw_revision_date)', valid: $(ALL_HW_REVISIONS))
 endif
+
+GLOBAL_DEFINES+=-D HW_REVISION_$(hw_revision_date)
 endif
 
 ifdef debug_enable
