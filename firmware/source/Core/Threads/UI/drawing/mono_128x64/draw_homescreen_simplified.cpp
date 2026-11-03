@@ -44,9 +44,11 @@ void ui_draw_homescreen_simplified(TemperatureType_t tipTemp) {
       // draw in the temp
       if (!(getSettingValue(SettingsOptions::CoolingTempBlink) && (xTaskGetTickCount() % 1000 < 300))) {
         if (OLED::getRotation()) {
-          OLED::setCursor(OLED::getCursorX() + 8, 20);
+          OLED::setCursor(OLED::getCursorX() + 4, 20);
+        } else {
+          OLED::setCursor(OLED::getCursorX() - 4, 20);
         }
-        ui_draw_tip_temperature(false, FontStyle::LARGE); // draw in the temp
+        ui_draw_tip_temperature(true, FontStyle::LARGE); // draw in the temp
       }
     } else {
       // Draw in missing tip symbol
