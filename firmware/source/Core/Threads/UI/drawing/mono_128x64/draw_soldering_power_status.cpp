@@ -50,10 +50,6 @@ void ui_draw_soldering_power_status(bool boost_mode_on) {
   OLED::setCursor(80, 16);
   printPIDTerm(PIDDebugResults[2], FontStyle::SMALL);
 #else
-  // One-line LARGE (12x24) tip temperature flush to one edge, vertically
-  // centred; two SMALL (8x16) status rows (wattage, voltage) flush to the
-  // other edge. The power-source label is dropped to keep two larger rows.
-  // Sides flip with rotation.
   (void)boost_mode_on;
   const uint8_t statusW = 5 * 8;              // "NN.NW" / "NN.NV" are 5 cells in the 8x16 small font
   const uint8_t tempW   = (3 * 16) + (2 * 8); // 3 large digits + small "°C"
