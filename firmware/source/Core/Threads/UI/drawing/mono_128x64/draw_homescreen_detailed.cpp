@@ -9,21 +9,21 @@ void ui_draw_homescreen_detailed(TemperatureType_t tipTemp) {
   if (isTipDisconnected()) {
     if (OLED::getRotation()) {
       // in right handed mode we want to draw over the first part
-      OLED::drawArea(56, 0, 56, 32, disconnectedTipF);
+      OLED::drawArea(56, 16, 56, 32, disconnectedTipF);
     } else {
-      OLED::drawArea(0, 0, 56, 32, disconnectedTip);
+      OLED::drawArea(0, 16, 56, 32, disconnectedTip);
     }
     if (OLED::getRotation()) {
-      OLED::setCursor(10, 8);
+      OLED::setCursor(10, 24);
     } else {
-      OLED::setCursor(62, 8);
+      OLED::setCursor(62, 24);
     }
     uint32_t Vlt = getInputVoltageX10(getSettingValue(SettingsOptions::VoltageDiv), 0);
     OLED::printNumber(Vlt / 10, 2, FontStyle::SMALL);
     OLED::print(SmallSymbolDot, FontStyle::SMALL);
     OLED::printNumber(Vlt % 10, 1, FontStyle::SMALL);
     OLED::print(SmallSymbolVolts, FontStyle::SMALL);
-    OLED::setCursor(116, 0);
+    OLED::setCursor(115, 16);
     ui_draw_power_source_icon();
   } else {
     const uint8_t statusW = 5 * 8;              // "NN.NW" / "NN.NV" are 5 cells in the 8x16 small font
