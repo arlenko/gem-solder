@@ -87,7 +87,9 @@ OperatingMode guiHandleDraw(void) {
     newMode = OperatingMode::InitialisationDone;
 #endif
   case OperatingMode::StartupLogo:
+#ifndef DISABLE_BOOT_LOGO
     showBootLogo();
+#endif
 
     if (getSettingValue(SettingsOptions::AutoStartMode) == autoStartMode_t::SLEEP) {
       lastButtonTime = 0; // We mask the value so that sleep goes until the user presses a button

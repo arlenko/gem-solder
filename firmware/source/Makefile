@@ -407,7 +407,7 @@ Core/Gen/settings_gen.%.cpp: Settings/settings.yaml \
 	@echo 'Generating settings file for model $*'
 	@$(HOST_PYTHON) Settings/generate_settings.py $* Settings/settings.yaml Core/Gen/settings_gen.$*.cpp
 
-Core/Gen/macros.txt: Makefile
+Core/Gen/macros.txt: Makefile $(DEVICE_BSP_DIR)/configuration.h
 	@test -d "$(CURDIR)/Core/Gen" || mkdir -p "$(CURDIR)/Core/Gen"
 	echo "#include <configuration.h>" | $(CC) -dM -E $(CFLAGS) -MF "$(CURDIR)/Core/Gen/macros.tmp" - > "$(CURDIR)/Core/Gen/macros.txt"
 

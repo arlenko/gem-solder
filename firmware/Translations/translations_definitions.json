@@ -483,6 +483,7 @@
       "id": "LOGOTime",
       "maxLen": 7,
       "maxLen2": 15,
+      "exclude": ["DISABLE_BOOT_LOGO"],
       "description": "Sets the duration for the boot logo (s=seconds)."
     },
     {

@@ -106,7 +106,9 @@ static bool showPowerPulseOptions(void);
 static void displayPowerPulseDuration(void);
 static void displayBrightnessLevel(void);
 static void displayInvertColor(void);
+#ifndef DISABLE_BOOT_LOGO
 static void displayLogoTime(void);
+#endif /* DISABLE_BOOT_LOGO */
 #ifdef WS2812_ENABLE
 static void displayStatusLEDBrightness(void);
 #endif /* WS2812_ENABLE */
@@ -395,8 +397,10 @@ const menuitem UIMenu[] = {
 #endif /* WS2812_ENABLE */
   /* Invert screen colour */
   {SETTINGS_DESC(SettingsItemIndex::ColourInversion), nullptr, displayInvertColor, nullptr, SettingsOptions::OLEDInversion, SettingsItemIndex::ColourInversion, 7},
+#ifndef DISABLE_BOOT_LOGO
   /* Set logo duration */
   {SETTINGS_DESC(SettingsItemIndex::LOGOTime), nullptr, displayLogoTime, nullptr, SettingsOptions::LOGOTime, SettingsItemIndex::LOGOTime, 6},
+#endif /* DISABLE_BOOT_LOGO */
   /* Advanced idle screen */
   {SETTINGS_DESC(SettingsItemIndex::AdvancedIdle), nullptr, displayAdvancedIDLEScreens, nullptr, SettingsOptions::DetailedIDLE, SettingsItemIndex::AdvancedIdle, 7},
   /* Advanced soldering screen */
@@ -905,6 +909,7 @@ static void displayInvertColor(void) {
   OLED::setInverseDisplay(getSettingValue(SettingsOptions::OLEDInversion));
 }
 
+#ifndef DISABLE_BOOT_LOGO
 static void displayLogoTime(void) {
   switch (getSettingValue(SettingsOptions::LOGOTime)) {
   case logoMode_t::SKIP:
@@ -924,6 +929,7 @@ static void displayLogoTime(void) {
     break;
   }
 }
+#endif /* DISABLE_BOOT_LOGO */
 
 static void displayAdvancedIDLEScreens(void) { OLED::drawCheckbox(getSettingValue(SettingsOptions::DetailedIDLE)); }
 
