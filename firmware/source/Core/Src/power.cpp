@@ -11,11 +11,10 @@
 
 extern int32_t powerSupplyWattageLimit;
 
-static int32_t PWMToX10Watts(uint8_t pwm, uint8_t sample);
-const int      fastPWMChangeoverPoint     = TIP_PWM_ARR / 2;
-const int      fastPWMChangeoverTolerance = 16;
+const int fastPWMChangeoverPoint     = TIP_PWM_ARR / 2;
+const int fastPWMChangeoverTolerance = 16;
 
-expMovingAverage<uint32_t, wattHistoryFilter> x10WattHistory = {0};
+expMovingAverageQ8<uint32_t, wattHistoryFilter> x10WattHistory = {0};
 
 bool shouldBeUsingFastPWMMode(const uint8_t pwmTicks) {
   // Determine if we should use slow or fast PWM mode
@@ -33,9 +32,13 @@ void setTipX10Watts(int32_t mw) {
   int32_t    outputPWMLevel   = X10WattsToPWM(mw, 1);
   const bool shouldUseFastPWM = shouldBeUsingFastPWMMode(outputPWMLevel);
   setTipPWM(outputPWMLevel, shouldUseFastPWM);
-  uint32_t actualMilliWatts = PWMToX10Watts(outputPWMLevel, 0);
 
-  x10WattHistory.update(actualMilliWatts);
+  // Track the wattage that was actually commanded
+  uint32_t commandedX10Watts = 0;
+  if (mw > 0) {
+    commandedX10Watts = (uint32_t)mw;
+  }
+  x10WattHistory.update(commandedX10Watts);
 }
 
 uint32_t availableW10(uint8_t sample) {
@@ -97,10 +100,4 @@ uint8_t X10WattsToPWM(int32_t x10Watts, uint8_t sample) {
     pwm = powerPWM;
   }
   return pwm;
-}
-
-static int32_t PWMToX10Watts(uint8_t pwm, uint8_t sample) {
-  uint32_t maxMW = availableW10(sample); // Get the milliwatts for the max pwm period
-  // Then convert pwm into percentage of powerPWM to get the percentage of the max mw
-  return (((uint32_t)pwm) * maxMW) / powerPWM;
 }
