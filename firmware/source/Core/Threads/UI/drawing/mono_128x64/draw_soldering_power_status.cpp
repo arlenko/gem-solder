@@ -3,19 +3,6 @@
 #include <OperatingModes.h>
 #ifdef OLED_128x64
 
-void printWattage(uint32_t x10Watt, FontStyle style) {
-  if (x10Watt > 999) {
-    // Above 99.9W drop the decimal place to keep it to 5 cells
-    OLED::print(SmallSymbolSpace, style);
-    OLED::printNumber(x10Watt / 10, 3, style);
-  } else {
-    OLED::printNumber(x10Watt / 10, 2, style);
-    OLED::print(SmallSymbolDot, style);
-    OLED::printNumber(x10Watt % 10, 1, style);
-  }
-  OLED::print(SmallSymbolWatts, style);
-}
-
 #ifdef PID_DEBUG
 extern volatile int32_t PIDDebugResults[3];
 
@@ -53,10 +40,10 @@ void ui_draw_soldering_power_status(bool boost_mode_on) {
   (void)boost_mode_on;
   const uint8_t statusW = 5 * 8;              // "NN.NW" / "NN.NV" are 5 cells in the 8x16 small font
   const uint8_t tempW   = (3 * 16) + (2 * 8); // 3 large digits + small "°C"
-  const int16_t tempX   = (OLED_MAX_X - tempW) / 2 + 4;
+  const int16_t statusX = OLED_MAX_X - statusW;
 
   // Set temperature
-  OLED::setCursor(1, 0);
+  OLED::setCursor(6, 0);
   if (boost_mode_on) {
     if (xTaskGetTickCount() % 1000 > 300) {
       // Blink temp if boost is active (OFF 300ms / ON 700ms)
@@ -68,36 +55,43 @@ void ui_draw_soldering_power_status(bool boost_mode_on) {
     OLED::printSymbolDeg(FontStyle::SMALL);
   }
 
-  // Handle type
-  OLED::setCursor(OLED_MAX_X - 32, 0);
-  printHandleType();
-
-  // Draw heat symbol
-  ui_draw_heat_status(1, 21, boost_mode_on);
+  // Heat symbol
+  OLED::setCursor(6 + tempW - 14, 0);
+  OLED::drawSymbol(14);
 
   // Tip temperature
-  OLED::setCursor(tempX, 16);
+  OLED::setCursor(6, 16);
   ui_draw_tip_temperature(false, FontStyle::XLARGE);
   OLED::setCursor(OLED::getCursorX(), OLED::getCursorY() + 3);
   OLED::printSymbolDeg(FontStyle::SMALL);
 
+  // Power bar
+  ui_draw_power_bar(6, 52, tempW, 7);
+
+  // Vertical divider
+  OLED::drawFilledRect(statusX - 8, 2, statusX - 8, 59, false);
+
+  // Power source
+  OLED::setCursor(statusX, 0);
+  printPowerSource();
+
   // Power source icon
   OLED::setCursor(115, 16);
-  ui_draw_power_source_icon();
+  // ui_draw_power_source_icon();
+
+  // Input voltage
+  OLED::setCursor(statusX, 16);
+  printVoltage();
+  OLED::print(SmallSymbolVolts, FontStyle::SMALL);
 
   // Wattage
-  OLED::setCursor(1, 49);
+  OLED::setCursor(statusX, 32);
   uint32_t x10Watt = x10WattHistory.average();
   printWattage(x10Watt, FontStyle::SMALL);
 
-  // Power source
-  OLED::setCursor(OLED_MAX_X - statusW - 24, 49);
-  printPowerSource();
-
-  // Input voltage
-  OLED::setCursor(OLED_MAX_X - statusW, 49);
-  printVoltage();
-  OLED::print(SmallSymbolVolts, FontStyle::SMALL);
+  // Handle type
+  OLED::setCursor(statusX + 8, 48);
+  printHandleType();
 #endif
 }
 #endif

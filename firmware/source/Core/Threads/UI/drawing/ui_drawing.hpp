@@ -29,6 +29,7 @@ void ui_draw_soldering_basic_sleep(TemperatureType_t tipTemp);
 void ui_draw_soldering_profile_advanced(TemperatureType_t tipTemp, TemperatureType_t profileCurrentTargetTemp,
                                         uint32_t phaseElapsedSeconds, uint32_t phase, const uint32_t phaseTimeGoal);
 void ui_draw_heat_status(int16_t posX, int16_t posY, bool boostModeOn);
+void ui_draw_power_bar(uint8_t posX, uint8_t posY, uint8_t width, uint8_t height);
 
 // Temp change
 void ui_draw_temperature_change(void);
@@ -40,4 +41,5 @@ void ui_draw_usb_pd_debug_pdo(const uint8_t entry_num, const uint16_t min_voltag
 void printVoltage(void);
 void printHandleType(void);
 void printPowerSource(void);
+void printWattage(uint32_t x10Watt, FontStyle style);
 #endif // UI_DRAWING_UI_DRAWING_HPP_

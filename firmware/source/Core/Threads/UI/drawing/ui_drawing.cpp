@@ -54,3 +54,16 @@ void printPowerSource(void) {
     OLED::print(SmallSymbolPD, FontStyle::SMALL);
   }
 }
+
+void printWattage(uint32_t x10Watt, FontStyle style) {
+  if (x10Watt > 999) {
+    // Above 99.9W drop the decimal place to keep it to 5 cells
+    OLED::print(SmallSymbolSpace, style);
+    OLED::printNumber(x10Watt / 10, 3, style);
+  } else {
+    OLED::printNumber(x10Watt / 10, 2, style);
+    OLED::print(SmallSymbolDot, style);
+    OLED::printNumber(x10Watt % 10, 1, style);
+  }
+  OLED::print(SmallSymbolWatts, style);
+}
