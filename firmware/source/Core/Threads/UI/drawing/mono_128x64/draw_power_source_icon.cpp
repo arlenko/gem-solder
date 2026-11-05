@@ -19,6 +19,8 @@ void ui_draw_power_source_icon(bool compact) {
       OLED::setCursor(xPos, yPos + 16);
       OLED::printNumber(V % 10, 1, FontStyle::SMALL);
       return;
+    } else {
+      OLED::drawSymbol(18);
     }
   }
 #endif
