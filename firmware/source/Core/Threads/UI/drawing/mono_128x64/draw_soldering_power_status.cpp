@@ -43,7 +43,7 @@ void ui_draw_soldering_power_status(bool boost_mode_on) {
   const int16_t statusX = OLED_MAX_X - statusW;
 
   // Set temperature
-  OLED::setCursor(6, 0);
+  OLED::setCursor(6, 1);
   if (boost_mode_on) {
     if (xTaskGetTickCount() % 1000 > 300) {
       // Blink temp if boost is active (OFF 300ms / ON 700ms)
@@ -66,31 +66,31 @@ void ui_draw_soldering_power_status(bool boost_mode_on) {
   OLED::printSymbolDeg(FontStyle::SMALL);
 
   // Power bar
-  ui_draw_power_bar(6, 52, tempW, 7);
+  ui_draw_power_bar(6, 52, tempW, 8);
 
   // Vertical divider
-  OLED::drawFilledRect(statusX - 8, 2, statusX - 8, 59, false);
+  OLED::drawFilledRect(statusX - 8, 2, statusX - 8, 60, false);
 
   // Power source
-  OLED::setCursor(statusX, 0);
+  OLED::setCursor(statusX, 1);
   printPowerSource();
 
   // Power source icon
-  OLED::setCursor(115, 16);
-  // ui_draw_power_source_icon();
+  OLED::setCursor(114, 0);
+  ui_draw_power_source_icon(true);
 
   // Input voltage
-  OLED::setCursor(statusX, 16);
+  OLED::setCursor(statusX, 17);
   printVoltage();
   OLED::print(SmallSymbolVolts, FontStyle::SMALL);
 
   // Wattage
-  OLED::setCursor(statusX, 32);
+  OLED::setCursor(statusX, 33);
   uint32_t x10Watt = x10WattHistory.average();
   printWattage(x10Watt, FontStyle::SMALL);
 
   // Handle type
-  OLED::setCursor(statusX + 8, 48);
+  OLED::setCursor(statusX + 8, 49);
   printHandleType();
 #endif
 }

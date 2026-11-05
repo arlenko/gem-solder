@@ -13,7 +13,7 @@
 #define OLED_MAX_X           (OLED_WIDTH - 1) // Max X coordinate
 
 void ui_draw_warning_undervoltage(void);
-void ui_draw_power_source_icon(void);                            // Draw a single character wide power source icon
+void ui_draw_power_source_icon(bool comact = false);             // Draw a single character wide power source icon
 void ui_draw_tip_temperature(bool symbol, const FontStyle font); // Draw tip temp, aware of conversions
 bool warnUser(const char *warning, const ButtonState buttons);   // Print a full screen warning to the user
 void ui_draw_cjc_sampling(const uint8_t num_dots);               // Draws the CJC info text and progress dots
