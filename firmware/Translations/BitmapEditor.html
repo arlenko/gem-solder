@@ -815,7 +815,7 @@
       }
 
       const toCSV = (bytes) =>
-        Array.from(bytes, (b) => "0x" + hex2(b)).join(",");
+        Array.from(bytes, (b) => "0x" + hex2(b)).join(", ");
 
       const toEsc = (bytes) =>
         Array.from(bytes, (b) => "\\x" + hex2(b)).join("");
