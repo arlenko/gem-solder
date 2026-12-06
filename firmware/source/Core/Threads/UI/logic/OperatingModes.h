@@ -25,28 +25,31 @@ extern "C" {
 #endif
 
 enum class OperatingMode {
-  StartupLogo=10,        // Showing the startup logo
-  CJCCalibration=11,     // Cold Junction Calibration
-  StartupWarnings=12,    // Startup checks and warnings
-  InitialisationDone=13, // Special state we use just before we to home screen at first startup. Allows jumping to extra startup states
-  HomeScreen=0,         // Home/Idle screen that is the main launchpad to other modes
-  Soldering=1,          // Main soldering operating mode
-  SolderingProfile=6,   // Soldering by following a profile, used for reflow for example
-  Sleeping=3,           // Sleep state holds iron at lower sleep temp
-  Hibernating=14,       // Like sleeping but keeps heater fully off until woken
-  SettingsMenu=4,       // Settings Menu
-  DebugMenuReadout=5,   // Debug metrics
-  TemperatureAdjust=7,  // Set point temperature adjustment
-  UsbPDDebug=8,         // USB PD debugging information
-  ThermalRunaway=9,     // Thermal Runaway warning state.
+  StartupLogo     = 10, // Showing the startup logo
+  CJCCalibration  = 11, // Cold Junction Calibration
+  StartupWarnings = 12, // Startup checks and warnings
+  InitialisationDone =
+      13, // Special state we use just before we to home screen at first startup. Allows jumping to extra startup states
+  HomeScreen        = 0,  // Home/Idle screen that is the main launchpad to other modes
+  Soldering         = 1,  // Main soldering operating mode
+  SolderingProfile  = 6,  // Soldering by following a profile, used for reflow for example
+  Sleeping          = 3,  // Sleep state holds iron at lower sleep temp
+  Hibernating       = 14, // Like sleeping but keeps heater fully off until woken
+  SettingsMenu      = 4,  // Settings Menu
+  DebugMenuReadout  = 5,  // Debug metrics
+  TemperatureAdjust = 7,  // Set point temperature adjustment
+  UsbPDDebug        = 8,  // USB PD debugging information
+  ThermalRunaway    = 9,  // Thermal Runaway warning state.
 };
 
 enum class TransitionAnimation {
-  None  = 0,
-  Right = 1,
-  Left  = 2,
-  Down  = 3,
-  Up    = 4,
+  None    = 0,
+  Right   = 1,
+  Left    = 2,
+  Down    = 3,
+  Up      = 4,
+  RowDown = 5, // Scroll by one settings-menu row (32px)
+  RowUp   = 6, // Scroll by one settings-menu row (32px)
 };
 
 // Generic context struct used for gui functions to be able to retain state
@@ -70,17 +73,22 @@ struct guiContext {
 // Main functions
 OperatingMode gui_SolderingSleepingMode(const ButtonState buttons, guiContext *cxt); // Sleep mode
 OperatingMode gui_solderingMode(const ButtonState buttons, guiContext *cxt);         // Main mode for hot pointy tool
-OperatingMode gui_solderingTempAdjust(const ButtonState buttons, guiContext *cxt);   // For adjusting the setpoint temperature of the iron
-OperatingMode drawHomeScreen(const ButtonState buttons, guiContext *cxt);            // IDLE / Home screen
-OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt);          //
+OperatingMode gui_solderingTempAdjust(const ButtonState buttons,
+                                      guiContext       *cxt); // For adjusting the setpoint temperature of the iron
+OperatingMode drawHomeScreen(const ButtonState buttons, guiContext *cxt);   // IDLE / Home screen
+OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt); //
 
-OperatingMode gui_solderingProfileMode(const ButtonState buttons, guiContext *cxt); // Profile mode for hot likely-not-so-pointy tool
-OperatingMode performCJCC(const ButtonState buttons, guiContext *cxt);              // Used to calibrate the Cold Junction offset
-OperatingMode showDebugMenu(const ButtonState buttons, guiContext *cxt);            // Debugging values
-OperatingMode showPDDebug(const ButtonState buttons, guiContext *cxt);              // Debugging menu that shows PD adaptor info
-OperatingMode showWarnings(const ButtonState buttons, guiContext *cxt);             // Shows user warnings if required
+OperatingMode gui_solderingProfileMode(const ButtonState buttons,
+                                       guiContext       *cxt);         // Profile mode for hot likely-not-so-pointy tool
+OperatingMode performCJCC(const ButtonState buttons, guiContext *cxt); // Used to calibrate the Cold Junction offset
+OperatingMode showDebugMenu(const ButtonState buttons, guiContext *cxt); // Debugging values
+OperatingMode showPDDebug(const ButtonState buttons, guiContext *cxt);   // Debugging menu that shows PD adaptor info
+OperatingMode showWarnings(const ButtonState buttons, guiContext *cxt);  // Shows user warnings if required
 
 // Common helpers
 int8_t getPowerSourceNumber(void); // Returns number ID of power source
+#ifdef POW_DC
+uint8_t getDCPackLevel(void); // Returns the DC lithium pack charge level, 1 (flat) .. 10 (full)
+#endif
 
 #endif

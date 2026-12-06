@@ -2,9 +2,10 @@
 #include "ui_drawing.hpp"
 #include <OperatingModes.h>
 
-void ui_draw_heat_status(int16_t posX, bool boostModeOn) {
+#ifdef OLED_128x32
+void ui_draw_heat_status(int16_t posX, int16_t posY, bool boostModeOn) {
   // Heat symbol
-  OLED::setCursor(posX, 0);
+  OLED::setCursor(posX, posY);
   OLED::drawHeatSymbol(x10WattHistory.average());
   // Boost mode indicator next to heat symbol
   if (boostModeOn) {
@@ -13,3 +14,4 @@ void ui_draw_heat_status(int16_t posX, bool boostModeOn) {
     OLED::print(LargeSymbolSpace, FontStyle::LARGE);
   }
 }
+#endif

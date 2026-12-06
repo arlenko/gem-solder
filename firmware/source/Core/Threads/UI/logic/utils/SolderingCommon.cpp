@@ -78,3 +78,21 @@ TemperatureType_t getTipTemp(void) {
   return getSettingValue(SettingsOptions::TemperatureInF) ? TipThermoModel::getTipInF() : TipThermoModel::getTipInC();
 #endif
 }
+
+#ifdef POW_DC
+uint8_t getDCPackLevel(void) {
+  // Charge level of the lithium pack on the DC input, 1 (flat) .. 10 (full).
+  uint8_t  cellCount = getSettingValue(SettingsOptions::MinDCVoltageCells) + 2;
+  uint32_t cellV     = getInputVoltageX10(getSettingValue(SettingsOptions::VoltageDiv), 0) / cellCount;
+  // Should give us approx cell voltage X10
+  // Range is 42 -> Minimum voltage setting (MinVoltageCells) = 9 steps therefore we will use battery 0-9
+  if (cellV < getSettingValue(SettingsOptions::MinVoltageCells)) {
+    return 0; // pack below the configured cutoff -> empty battery
+  }
+  cellV -= getSettingValue(SettingsOptions::MinVoltageCells); // Should leave us a number of 0-9
+  if (cellV > 9) {
+    cellV = 9;
+  }
+  return cellV + 1;
+}
+#endif

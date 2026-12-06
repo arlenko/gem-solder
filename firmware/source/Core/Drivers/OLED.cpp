@@ -17,7 +17,9 @@
 #include <string.h>
 
 // rendering to the buffer
-uint8_t *OLED::stripPointers[4]; // Pointers to the strips to allow for buffer having extra content
+uint8_t *OLED::stripPointers[OLED_PAGES]; // Pointers to the strips to allow for buffer having extra content
+uint8_t *OLED::framebufferBase;
+uint8_t  OLED::drawPageCount = OLED_PAGES;
 
 bool OLED::inLeftHandedMode; // Whether the screen is in left or not (used for
 // offsets in GRAM)
@@ -25,8 +27,8 @@ OLED::DisplayState OLED::displayState;
 int16_t            OLED::cursor_x, OLED::cursor_y;
 bool               OLED::initDone = false;
 uint8_t            OLED::displayOffset;
-alignas(uint32_t) uint8_t OLED::screenBuffer[16 + (OLED_WIDTH * (OLED_HEIGHT / 8)) + 10]; // The data buffer
-alignas(uint32_t) uint8_t OLED::secondFrameBuffer[16 + (OLED_WIDTH * (OLED_HEIGHT / 8)) + 10];
+alignas(uint32_t) uint8_t OLED::screenBuffer[16 + (OLED_WIDTH * OLED_PAGES) + 10]; // The data buffer
+alignas(uint32_t) uint8_t OLED::secondFrameBuffer[16 + (OLED_WIDTH * OLED_PAGES) + 10];
 uint32_t OLED::displayChecksum;
 /*
  * Setup params for the OLED screen
@@ -95,7 +97,7 @@ const uint8_t REFRESH_COMMANDS[17] = {
     0x80,
     0x00, // A
     0x80,
-    (OLED_HEIGHT / 8) - 1, // B
+    OLED_PAGES - 1, // B
 
     // Start of data
     0x40,
@@ -121,10 +123,7 @@ void OLED::initialize() {
   cursor_x = cursor_y = 0;
   inLeftHandedMode    = false;
 
-  stripPointers[0] = &screenBuffer[FRAMEBUFFER_START];
-  stripPointers[1] = &screenBuffer[FRAMEBUFFER_START + OLED_WIDTH];
-  stripPointers[2] = &screenBuffer[FRAMEBUFFER_START + 2 * OLED_WIDTH];
-  stripPointers[3] = &screenBuffer[FRAMEBUFFER_START + 3 * OLED_WIDTH];
+  setFramebuffer(screenBuffer);
 
   displayOffset = 0;
   memcpy(&screenBuffer[0], &REFRESH_COMMANDS[0], sizeof(REFRESH_COMMANDS));
@@ -134,7 +133,8 @@ void OLED::initialize() {
   // initialisation data to the OLED.
 
   for (int tries = 0; tries < 10; tries++) {
-    if (I2C_CLASS::writeRegistersBulk(DEVICEADDR_OLED, OLED_Setup_Array, sizeof(OLED_Setup_Array) / sizeof(OLED_Setup_Array[0]))) {
+    if (I2C_CLASS::writeRegistersBulk(DEVICEADDR_OLED, OLED_Setup_Array,
+                                      sizeof(OLED_Setup_Array) / sizeof(OLED_Setup_Array[0]))) {
       tries = 11;
     }
   }
@@ -143,11 +143,29 @@ void OLED::initialize() {
 }
 
 void OLED::setFramebuffer(uint8_t *buffer) {
-  stripPointers[0] = &buffer[FRAMEBUFFER_START];
-  stripPointers[1] = &buffer[FRAMEBUFFER_START + OLED_WIDTH];
+  framebufferBase = buffer;
+  resetDrawingWindow();
+}
 
-  stripPointers[2] = &buffer[FRAMEBUFFER_START + (2 * OLED_WIDTH)];
-  stripPointers[3] = &buffer[FRAMEBUFFER_START + (3 * OLED_WIDTH)];
+void OLED::setDrawingWindow(uint8_t firstPage, uint8_t pageCount) {
+  if (pageCount == 0 || firstPage + pageCount > OLED_PAGES) {
+    // Fall back to the whole framebuffer on invalid windows
+    firstPage = 0;
+    pageCount = OLED_PAGES;
+  }
+  drawPageCount = pageCount;
+  for (uint8_t page = 0; page < pageCount; page++) {
+    stripPointers[page] = &framebufferBase[FRAMEBUFFER_START + (OLED_WIDTH * (firstPage + page))];
+  }
+  // Keep the unused slots pointing at a valid strip in case a caller forgets the window
+  for (uint8_t page = pageCount; page < OLED_PAGES; page++) {
+    stripPointers[page] = stripPointers[pageCount - 1];
+  }
+}
+
+void OLED::clearScreen() {
+  resetDrawingWindow();
+  memset(framebufferBase + FRAMEBUFFER_START, 0, OLED_WIDTH * OLED_PAGES);
 }
 
 /*
@@ -168,6 +186,7 @@ void OLED::drawChar(const uint16_t charCode, const FontStyle fontStyle, const ui
     break;
   case FontStyle::SMALL:
   case FontStyle::LARGE:
+  case FontStyle::XLARGE:
   default:
     currentFont = nullptr;
     index       = 0;
@@ -177,6 +196,11 @@ void OLED::drawChar(const uint16_t charCode, const FontStyle fontStyle, const ui
       fontHeight = 16;
       fontWidth  = 8;
       break;
+    case FontStyle::XLARGE:
+      // Terminus 16x32; fills the whole height of a 128x32 panel.
+      fontHeight = 32;
+      fontWidth  = 16;
+      break;
     case FontStyle::LARGE:
     default:
       // 128x32 panels use the larger Terminus 12x24 large font.
@@ -184,15 +208,25 @@ void OLED::drawChar(const uint16_t charCode, const FontStyle fontStyle, const ui
       fontWidth  = 12;
       break;
     }
-    if (charCode == '\x01' && cursor_y == 0) { // 0x01 is used as new line char
-      setCursor(soft_x_limit, fontHeight);
+    if (charCode == '\x01') { // 0x01 is used as new line char
+      setCursor(soft_x_limit, cursor_y + fontHeight);
       return;
     } else if (charCode <= 0x01) {
       return;
     }
 
-    currentFont = fontStyle == FontStyle::SMALL ? FontSectionInfo.font06_start_ptr : FontSectionInfo.font12_start_ptr;
-    index       = charCode - 2;
+    switch (fontStyle) {
+    case FontStyle::SMALL:
+      currentFont = FontSectionInfo.font06_start_ptr;
+      break;
+    case FontStyle::XLARGE:
+      currentFont = FontSectionInfo.font32_start_ptr;
+      break;
+    default:
+      currentFont = FontSectionInfo.font12_start_ptr;
+      break;
+    }
+    index = charCode - 2;
     break;
   }
   const uint8_t *charPointer = currentFont + ((fontWidth * (fontHeight / 8)) * index);
@@ -216,7 +250,7 @@ void OLED::drawChar(const uint16_t charCode, const FontStyle fontStyle, const ui
       bits <<= shift;
       for (uint8_t s = 0; s <= srcStrips; s++) {
         const int16_t destStrip = baseStrip + s;
-        if (destStrip < 0 || destStrip >= (OLED_HEIGHT / 8)) {
+        if (destStrip < 0 || destStrip >= (int16_t)drawPageCount) {
           continue;
         }
         stripPointers[destStrip][x] = (bits >> (8 * s)) & 0xFF;
@@ -231,17 +265,19 @@ void OLED::drawChar(const uint16_t charCode, const FontStyle fontStyle, const ui
  * of the indicator in pixels (0..<16).
  */
 void OLED::drawScrollIndicator(uint8_t y, uint8_t height) {
+  const uint16_t endRow = static_cast<uint16_t>(y) + height; // exclusive
 
-  const uint32_t whole = ((1 << height) - 1) << y; // preload a set of set bits of height
-                                                   // Shift down by the y value
-  const uint8_t strips[4] = {static_cast<uint8_t>(whole & 0xff), static_cast<uint8_t>((whole & 0xff00) >> 8 * 1), static_cast<uint8_t>((whole & 0xff0000) >> 8 * 2),
-                             static_cast<uint8_t>((whole & 0xff000000) >> 8 * 3)};
-  // Draw a one pixel wide bar to the left with a single pixel as
-  // the scroll indicator.
-  fillArea(OLED_WIDTH - 1, 0, 1, 8, strips[0]);
-  fillArea(OLED_WIDTH - 1, 8, 1, 8, strips[1]);
-  fillArea(OLED_WIDTH - 1, 16, 1, 8, strips[2]);
-  fillArea(OLED_WIDTH - 1, 24, 1, 8, strips[3]);
+  for (uint8_t page = 0; page < drawPageCount; page++) {
+    const uint16_t pageTop = static_cast<uint16_t>(page) * 8;
+    uint8_t        mask    = 0;
+    for (uint8_t bit = 0; bit < 8; bit++) {
+      const uint16_t row = pageTop + bit;
+      if (row >= y && row < endRow) {
+        mask |= static_cast<uint8_t>(1u << bit);
+      }
+    }
+    fillArea(OLED_WIDTH - 1, static_cast<int8_t>(pageTop), 1, 8, mask);
+  }
 }
 
 /**
@@ -252,8 +288,8 @@ void OLED::drawScrollIndicator(uint8_t y, uint8_t height) {
 void OLED::maskScrollIndicatorOnOLED() {
   // The right-most column depends on the screen rotation, so just take
   // it from the screen buffer which is updated by `OLED::setRotation`.
-  uint8_t rightmostColumn = screenBuffer[7];
-  uint8_t maskCommands[]  = {
+  uint8_t rightmostColumn              = screenBuffer[7];
+  uint8_t maskCommands[7 + OLED_PAGES] = {
       // Set column address:
       //  A[6:0] - Column start address = rightmost column
       //  B[6:0] - Column end address = rightmost column
@@ -266,11 +302,7 @@ void OLED::maskScrollIndicatorOnOLED() {
 
       // Start of data
       0x40,
-      0x00,
-      0x00,
-      // Clears two 8px strips
-      0x00,
-      0x00,
+      // Remaining bytes are zero-initialised: one per 8px strip
   };
   I2C_CLASS::Transmit(DEVICEADDR_OLED, maskCommands, sizeof(maskCommands));
 }
@@ -284,12 +316,10 @@ void OLED::maskScrollIndicatorOnOLED() {
  */
 void OLED::transitionSecondaryFramebuffer(const bool forwardNavigation, const TickType_t viewEnterTime) {
   bool     buttonsReleased = getButtonState() == BUTTON_NONE;
-  uint8_t *stripBackPointers[4];
-  stripBackPointers[0] = &secondFrameBuffer[FRAMEBUFFER_START + 0];
-  stripBackPointers[1] = &secondFrameBuffer[FRAMEBUFFER_START + OLED_WIDTH];
-
-  stripBackPointers[2] = &secondFrameBuffer[FRAMEBUFFER_START + (OLED_WIDTH * 2)];
-  stripBackPointers[3] = &secondFrameBuffer[FRAMEBUFFER_START + (OLED_WIDTH * 3)];
+  uint8_t *stripBackPointers[OLED_PAGES];
+  for (uint8_t page = 0; page < OLED_PAGES; page++) {
+    stripBackPointers[page] = &secondFrameBuffer[FRAMEBUFFER_START + (OLED_WIDTH * page)];
+  }
 
   TickType_t totalDuration = TICKS_100MS * 5; // 500ms
   TickType_t duration      = 0;
@@ -320,17 +350,10 @@ void OLED::transitionSecondaryFramebuffer(const bool forwardNavigation, const Ti
 
     offset = progress;
 
-    memmove(&stripPointers[0][oldStart], &stripPointers[0][oldPrevious], OLED_WIDTH - progress);
-    memmove(&stripPointers[1][oldStart], &stripPointers[1][oldPrevious], OLED_WIDTH - progress);
-
-    memmove(&stripPointers[2][oldStart], &stripPointers[2][oldPrevious], OLED_WIDTH - progress);
-    memmove(&stripPointers[3][oldStart], &stripPointers[3][oldPrevious], OLED_WIDTH - progress);
-
-    memmove(&stripPointers[0][newStart], &stripBackPointers[0][newEnd], progress);
-    memmove(&stripPointers[1][newStart], &stripBackPointers[1][newEnd], progress);
-
-    memmove(&stripPointers[2][newStart], &stripBackPointers[2][newEnd], progress);
-    memmove(&stripPointers[3][newStart], &stripBackPointers[3][newEnd], progress);
+    for (uint8_t page = 0; page < OLED_PAGES; page++) {
+      memmove(&stripPointers[page][oldStart], &stripPointers[page][oldPrevious], OLED_WIDTH - progress);
+      memmove(&stripPointers[page][newStart], &stripBackPointers[page][newEnd], progress);
+    }
 
     if (loopCounter % 2 == 0) {
       refresh();
@@ -339,7 +362,8 @@ void OLED::transitionSecondaryFramebuffer(const bool forwardNavigation, const Ti
     vTaskDelayUntil(&startDraw, TICKS_100MS / 7);
     buttonsReleased |= getButtonState() == BUTTON_NONE;
     if (getButtonState() != BUTTON_NONE && buttonsReleased) {
-      memcpy(screenBuffer + FRAMEBUFFER_START, secondFrameBuffer + FRAMEBUFFER_START, sizeof(screenBuffer) - FRAMEBUFFER_START);
+      memcpy(screenBuffer + FRAMEBUFFER_START, secondFrameBuffer + FRAMEBUFFER_START,
+             sizeof(screenBuffer) - FRAMEBUFFER_START);
       refresh(); // Now refresh to write out the contents to the new page
       return;
     }
@@ -356,99 +380,131 @@ void OLED::useSecondaryFramebuffer(bool useSecondary) {
 }
 
 /**
- * This assumes that the current display output buffer has the current on screen contents
- * Then the secondary buffer has the "new" contents to be slid up onto the screen
- * Sadly we cant use the hardware scroll as some devices with the 128x32 screens dont have the GRAM for holding both screens at once
+ * Scrolls the screen contents by `rows` pixel rows, pulling the matching rows of
+ * the secondary framebuffer in from the opposite edge. `rows == OLED_HEIGHT`
+ * performs the historical full-screen transition.
+ *
+ * Sadly we cant use the hardware scroll: the panel has no spare GRAM to hold
+ * both screens at once, so we shift one row at a time and redraw.
  *
  * **This function blocks until the transition has completed or user presses button**
  */
-void OLED::transitionScrollDown(const TickType_t viewEnterTime) {
+void OLED::transitionScroll(const bool down, const uint8_t rows, const TickType_t viewEnterTime) {
+  (void)viewEnterTime;
+  if (rows == 0) {
+    return;
+  }
   TickType_t startDraw       = xTaskGetTickCount();
   bool       buttonsReleased = getButtonState() == BUTTON_NONE;
 
-  for (uint8_t heightPos = 0; heightPos < OLED_HEIGHT; heightPos++) {
-    // For each line, we shuffle all bits up a row
-    for (uint8_t xPos = 0; xPos < OLED_WIDTH; xPos++) {
-      const uint16_t firstStripPos  = FRAMEBUFFER_START + xPos;
-      const uint16_t secondStripPos = firstStripPos + OLED_WIDTH;
-      // For 32 pixel high OLED's we have four strips to tailchain
-      const uint16_t thirdStripPos  = secondStripPos + OLED_WIDTH;
-      const uint16_t fourthStripPos = thirdStripPos + OLED_WIDTH;
-      // Move the MSB off the first strip, and pop MSB from second strip onto the first strip
-      screenBuffer[firstStripPos] = (screenBuffer[firstStripPos] >> 1) | ((screenBuffer[secondStripPos] & 0x01) << 7);
-      // Now shuffle off the second strip
-      screenBuffer[secondStripPos] = (screenBuffer[secondStripPos] >> 1) | ((screenBuffer[thirdStripPos] & 0x01) << 7);
-      // Now shuffle off the third strip
-      screenBuffer[thirdStripPos] = (screenBuffer[thirdStripPos] >> 1) | ((screenBuffer[fourthStripPos] & 0x01) << 7);
-      // Now forth strip gets the start of the new buffer
-      screenBuffer[fourthStripPos] = (screenBuffer[fourthStripPos] >> 1) | ((secondFrameBuffer[firstStripPos] & 0x01) << 7);
-      // Now cycle all the secondary buffers
-
-      secondFrameBuffer[firstStripPos]  = (secondFrameBuffer[firstStripPos] >> 1) | ((secondFrameBuffer[secondStripPos] & 0x01) << 7);
-      secondFrameBuffer[secondStripPos] = (secondFrameBuffer[secondStripPos] >> 1) | ((secondFrameBuffer[thirdStripPos] & 0x01) << 7);
-      secondFrameBuffer[thirdStripPos]  = (secondFrameBuffer[thirdStripPos] >> 1) | ((secondFrameBuffer[fourthStripPos] & 0x01) << 7);
-      // Finally on the bottom row; we shuffle it up ready
-      secondFrameBuffer[fourthStripPos] >>= 1;
+  // For partial scrolls, pre-load the new frame's content that will remain on
+  // screen after the slide into the outgoing frame's opposite edge. This makes
+  // the incoming content (e.g. the newly highlighted menu row) correct from the
+  // first animation step instead of popping in when the transition finishes.
+  if (rows < OLED_HEIGHT) {
+    const uint8_t keptPages = (OLED_HEIGHT - rows) / 8; // rows are pixel rows
+    const uint8_t dstPage   = down ? (rows / 8) : 0;
+    const uint8_t srcPage   = down ? 0 : (rows / 8);
+    for (uint8_t page = 0; page < keptPages; page++) {
+      const uint16_t dst = FRAMEBUFFER_START + (OLED_WIDTH * (dstPage + page));
+      const uint16_t src = FRAMEBUFFER_START + (OLED_WIDTH * (srcPage + page));
+      // Leave the right-most column alone so the scroll indicator is not disturbed.
+      memcpy(&screenBuffer[dst], &secondFrameBuffer[src], OLED_WIDTH - 1);
     }
+  }
+
+  // The panel is updated over a blocking software I2C bus, so on the 64px
+  // display each refresh moves twice the data and sending every pixel row makes
+  // the animation noticeably slower. Animate in coarser frames there, while
+  // keeping the 32px display's original timing untouched.
+  // Animation speed tunables:
+  // pixelsPerFrame - pixel rows shifted per iteration. Higher values finish the
+  //   scroll in fewer frames (faster/steppier); lower values are smoother.
+  const uint8_t pixelsPerFrame = (OLED_HEIGHT > 32) ? 2 : 1;
+  // refreshEvery - push only every Nth frame to the panel. Higher values cut
+  //   blocking I2C traffic, but skipped frames make the motion visibly jump.
+  const uint8_t refreshEvery = (OLED_HEIGHT > 32) ? 1 : 2;
+  // framePeriod - delay between iterations. With pixelsPerFrame it sets the scroll speed.
+  const TickType_t framePeriod = (OLED_HEIGHT > 32) ? (TICKS_100MS / 8) : (TICKS_100MS / 7);
+  const uint8_t    frameCount  = (rows + pixelsPerFrame - 1) / pixelsPerFrame;
+
+  uint8_t heightPos = 0;
+  for (uint8_t frame = 0; frame < frameCount; frame++) {
+    const uint8_t rowsThisFrame = ((rows - heightPos) < pixelsPerFrame) ? (rows - heightPos) : pixelsPerFrame;
+    for (uint8_t sub = 0; sub < rowsThisFrame; sub++, heightPos++) {
+      // Pixel row of the new frame that enters the vacated edge on this step.
+      const uint8_t incomingRow  = down ? (OLED_HEIGHT - rows + heightPos) : (rows - 1 - heightPos);
+      const uint8_t incomingPage = incomingRow / 8;
+      const uint8_t incomingBit  = incomingRow % 8;
+
+      for (uint8_t xPos = 0; xPos < OLED_WIDTH; xPos++) {
+        const uint8_t incomingByte = secondFrameBuffer[FRAMEBUFFER_START + (OLED_WIDTH * incomingPage) + xPos];
+        const uint8_t incoming     = (incomingByte >> incomingBit) & 0x01;
+
+        if (down) {
+          // Move the MSB of each strip into the LSB of the strip above it
+          for (uint8_t page = 0; page < OLED_PAGES - 1; page++) {
+            const uint16_t pos     = FRAMEBUFFER_START + (OLED_WIDTH * page) + xPos;
+            const uint16_t nextPos = pos + OLED_WIDTH;
+            screenBuffer[pos]      = (screenBuffer[pos] >> 1) | ((screenBuffer[nextPos] & 0x01) << 7);
+          }
+          // The bottom strip takes the next row of the new frame
+          const uint16_t lastPos = FRAMEBUFFER_START + (OLED_WIDTH * (OLED_PAGES - 1)) + xPos;
+          screenBuffer[lastPos]  = (screenBuffer[lastPos] >> 1) | (incoming << 7);
+        } else {
+          // Shift every strip into the strip below it
+          for (uint8_t page = OLED_PAGES - 1; page > 0; page--) {
+            const uint16_t pos     = FRAMEBUFFER_START + (OLED_WIDTH * page) + xPos;
+            const uint16_t prevPos = pos - OLED_WIDTH;
+            screenBuffer[pos]      = (screenBuffer[pos] << 1) | ((screenBuffer[prevPos] & 0x80) >> 7);
+          }
+          // The top strip takes the next row of the new frame
+          const uint16_t firstPos = FRAMEBUFFER_START + xPos;
+          screenBuffer[firstPos]  = (screenBuffer[firstPos] << 1) | incoming;
+        }
+      }
+    }
+
+    if (rows < OLED_HEIGHT) {
+      // The scroll indicator belongs to the new window. Pin the right-most
+      // column to the new frame so old and new indicator segments do not scroll
+      // together and show as a broken bar during the row transition.
+      for (uint8_t page = 0; page < OLED_PAGES; page++) {
+        const uint16_t pos = FRAMEBUFFER_START + (OLED_WIDTH * page) + (OLED_WIDTH - 1);
+        screenBuffer[pos]  = secondFrameBuffer[pos];
+      }
+    }
+
     buttonsReleased |= getButtonState() == BUTTON_NONE;
     if (getButtonState() != BUTTON_NONE && buttonsReleased) {
       // Exit early, but have to transition whole buffer
-      memcpy(screenBuffer + FRAMEBUFFER_START, secondFrameBuffer + FRAMEBUFFER_START, sizeof(screenBuffer) - FRAMEBUFFER_START);
+      memcpy(screenBuffer + FRAMEBUFFER_START, secondFrameBuffer + FRAMEBUFFER_START,
+             sizeof(screenBuffer) - FRAMEBUFFER_START);
       refresh(); // Now refresh to write out the contents to the new page
       return;
     }
     // To keep things faster, only redraw every second line
-    if (heightPos % 2 == 0) {
+    if (frame % refreshEvery == 0) {
       refresh(); // Now refresh to write out the contents to the new page
     }
-    vTaskDelayUntil(&startDraw, TICKS_100MS / 7);
+    vTaskDelayUntil(&startDraw, framePeriod);
+  }
+
+  // A partial scroll is only exact when the menu window moved by one row. Copy
+  // the complete new frame so skipped (invisible) entries cannot leave a mixed
+  // image on screen. This is a no-op for the normal one-row movement.
+  if (rows < OLED_HEIGHT) {
+    memcpy(screenBuffer + FRAMEBUFFER_START, secondFrameBuffer + FRAMEBUFFER_START,
+           sizeof(screenBuffer) - FRAMEBUFFER_START);
   }
 }
-/**
- * This assumes that the current display output buffer has the current on screen contents
- * Then the secondary buffer has the "new" contents to be slid down onto the screen
- * Sadly we cant use the hardware scroll as some devices with the 128x32 screens dont have the GRAM for holding both screens at once
- *
- * **This function blocks until the transition has completed or user presses button**
- */
-void OLED::transitionScrollUp(const TickType_t viewEnterTime) {
-  TickType_t startDraw       = xTaskGetTickCount();
-  bool       buttonsReleased = getButtonState() == BUTTON_NONE;
 
-  for (uint8_t heightPos = 0; heightPos < OLED_HEIGHT; heightPos++) {
-    // For each line, we shuffle all bits down a row
-    for (uint8_t xPos = 0; xPos < OLED_WIDTH; xPos++) {
-      const uint16_t firstStripPos  = FRAMEBUFFER_START + xPos;
-      const uint16_t secondStripPos = firstStripPos + OLED_WIDTH;
-      // For 32 pixel high OLED's we have four strips to tailchain
-      const uint16_t thirdStripPos  = secondStripPos + OLED_WIDTH;
-      const uint16_t fourthStripPos = thirdStripPos + OLED_WIDTH;
-      // We are shffling LSB's off the end and pushing bits down
-      screenBuffer[fourthStripPos] = (screenBuffer[fourthStripPos] << 1) | ((screenBuffer[thirdStripPos] & 0x80) >> 7);
-      screenBuffer[thirdStripPos]  = (screenBuffer[thirdStripPos] << 1) | ((screenBuffer[secondStripPos] & 0x80) >> 7);
-      screenBuffer[secondStripPos] = (screenBuffer[secondStripPos] << 1) | ((screenBuffer[firstStripPos] & 0x80) >> 7);
-      screenBuffer[firstStripPos]  = (screenBuffer[firstStripPos] << 1) | ((secondFrameBuffer[fourthStripPos] & 0x80) >> 7);
+void OLED::transitionScrollDown(const TickType_t viewEnterTime, uint8_t rows) {
+  transitionScroll(true, rows, viewEnterTime);
+}
 
-      secondFrameBuffer[fourthStripPos] = (secondFrameBuffer[fourthStripPos] << 1) | ((secondFrameBuffer[thirdStripPos] & 0x80) >> 7);
-      secondFrameBuffer[thirdStripPos]  = (secondFrameBuffer[thirdStripPos] << 1) | ((secondFrameBuffer[secondStripPos] & 0x80) >> 7);
-      secondFrameBuffer[secondStripPos] = (secondFrameBuffer[secondStripPos] << 1) | ((secondFrameBuffer[firstStripPos] & 0x80) >> 7);
-      // Finally on the bottom row; we shuffle it up ready
-      secondFrameBuffer[firstStripPos] <<= 1;
-    }
-    buttonsReleased |= getButtonState() == BUTTON_NONE;
-    if (getButtonState() != BUTTON_NONE && buttonsReleased) {
-      // Exit early, but have to transition whole buffer
-      memcpy(screenBuffer + FRAMEBUFFER_START, secondFrameBuffer + FRAMEBUFFER_START, sizeof(screenBuffer) - FRAMEBUFFER_START);
-      refresh(); // Now refresh to write out the contents to the new page
-      return;
-    }
-
-    // To keep things faster, only redraw every second line
-    if (heightPos % 2 == 0) {
-      refresh(); // Now refresh to write out the contents to the new page
-    }
-    vTaskDelayUntil(&startDraw, TICKS_100MS / 7);
-  }
+void OLED::transitionScrollUp(const TickType_t viewEnterTime, uint8_t rows) {
+  transitionScroll(false, rows, viewEnterTime);
 }
 
 void OLED::setRotation(bool leftHanded) {
@@ -477,16 +533,18 @@ void OLED::setRotation(bool leftHanded) {
   } else {
     OLED_Setup_Array[5].val = 0xC0;
   }
-  I2C_CLASS::writeRegistersBulk(DEVICEADDR_OLED, OLED_Setup_Array, sizeof(OLED_Setup_Array) / sizeof(OLED_Setup_Array[0]));
+  I2C_CLASS::writeRegistersBulk(DEVICEADDR_OLED, OLED_Setup_Array,
+                                sizeof(OLED_Setup_Array) / sizeof(OLED_Setup_Array[0]));
   osDelay(TICKS_10MS);
   inLeftHandedMode = leftHanded;
 
-  screenBuffer[5] = inLeftHandedMode ? OLED_GRAM_START_FLIP : OLED_GRAM_START; // display is shifted by 32 in left handed
-                                                                               // mode as driver ram is 128 wide
-  screenBuffer[7] = inLeftHandedMode ? OLED_GRAM_END_FLIP : OLED_GRAM_END;     // End address of the ram segment we are writing to (128 wide)
+  screenBuffer[5] = inLeftHandedMode ? OLED_GRAM_START_FLIP : OLED_GRAM_START; // display is shifted by 32 in left
+                                                                               // handed mode as driver ram is 128 wide
+  screenBuffer[7] = inLeftHandedMode ? OLED_GRAM_END_FLIP
+                                     : OLED_GRAM_END; // End address of the ram segment we are writing to (128 wide)
   screenBuffer[9] = inLeftHandedMode ? 0xC8 : 0xC0;
   // Force a screen refresh
-  const int len = FRAMEBUFFER_START + (OLED_WIDTH * (OLED_HEIGHT / 8));
+  const int len = FRAMEBUFFER_START + (OLED_WIDTH * OLED_PAGES);
   I2C_CLASS::Transmit(DEVICEADDR_OLED, screenBuffer, len);
   osDelay(TICKS_10MS);
   checkDisplayBufferChecksum();
@@ -511,7 +569,9 @@ void OLED::setInverseDisplay(bool inverse) {
 void OLED::print(const char *const str, FontStyle fontStyle, uint8_t len, const uint8_t soft_x_limit) {
   const uint8_t *next = reinterpret_cast<const uint8_t *>(str);
   if (next[0] == 0x01) {
-    fontStyle = FontStyle::LARGE;
+    if (fontStyle == FontStyle::SMALL) {
+      fontStyle = FontStyle::LARGE;
+    }
     next++;
   }
   while (next[0] && len--) {
@@ -558,6 +618,7 @@ void OLED::printSymbolDeg(const FontStyle fontStyle) {
     OLED::drawSymbol(getSettingValue(SettingsOptions::TemperatureInF) ? 0 : 1);
     break;
   case FontStyle::LARGE:
+  case FontStyle::XLARGE:
     OLED::print(getSettingValue(SettingsOptions::TemperatureInF) ? LargeSymbolDegF : LargeSymbolDegC, fontStyle);
     break;
   case FontStyle::SMALL:
@@ -663,8 +724,12 @@ void OLED::drawArea(int16_t x, int8_t y, uint8_t width, uint8_t height, const ui
   }
   uint8_t rowsDrawn = 0;
   while (height > 0) {
+    const uint8_t strip = static_cast<uint8_t>((y / 8) + rowsDrawn);
+    if (strip >= drawPageCount) {
+      break; // clipped at the bottom of the panel
+    }
     for (uint8_t xx = visibleStart; xx < visibleEnd; xx++) {
-      stripPointers[(y / 8) + rowsDrawn][x + xx] = ptr[xx + (rowsDrawn * width)];
+      stripPointers[strip][x + xx] = ptr[xx + (rowsDrawn * width)];
     }
     height -= 8;
     rowsDrawn++;
@@ -695,9 +760,13 @@ void OLED::drawAreaSwapped(int16_t x, int8_t y, uint8_t width, uint8_t height, c
 
   uint8_t rowsDrawn = 0;
   while (height > 0) {
+    const uint8_t strip = static_cast<uint8_t>((y / 8) + rowsDrawn);
+    if (strip >= drawPageCount) {
+      break; // clipped at the bottom of the panel
+    }
     for (uint8_t xx = visibleStart; xx < visibleEnd; xx += 2) {
-      stripPointers[(y / 8) + rowsDrawn][x + xx]     = ptr[xx + 1 + (rowsDrawn * width)];
-      stripPointers[(y / 8) + rowsDrawn][x + xx + 1] = ptr[xx + (rowsDrawn * width)];
+      stripPointers[strip][x + xx]     = ptr[xx + 1 + (rowsDrawn * width)];
+      stripPointers[strip][x + xx + 1] = ptr[xx + (rowsDrawn * width)];
     }
     height -= 8;
     rowsDrawn++;
@@ -726,8 +795,12 @@ void OLED::fillArea(int16_t x, int8_t y, uint8_t wide, uint8_t height, const uin
 
   uint8_t rowsDrawn = 0;
   while (height > 0) {
+    const uint8_t strip = static_cast<uint8_t>((y / 8) + rowsDrawn);
+    if (strip >= drawPageCount) {
+      break; // clipped at the bottom of the panel
+    }
     for (uint8_t xx = visibleStart; xx < visibleEnd; xx++) {
-      stripPointers[(y / 8) + rowsDrawn][x + xx] = value;
+      stripPointers[strip][x + xx] = value;
     }
     height -= 8;
     rowsDrawn++;
@@ -745,6 +818,13 @@ void OLED::drawFilledRect(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1, bool c
   uint8_t endRow    = y1 / 8;
   uint8_t startMask = 0xFF << (y0 % 8);
   uint8_t endMask   = 0xFF >> (7 - (y1 % 8));
+
+  if (startRow >= drawPageCount) {
+    return;
+  }
+  if (endRow >= drawPageCount) {
+    endRow = drawPageCount - 1;
+  }
 
   for (uint8_t row = startRow; row <= endRow; row++) {
     uint8_t mask = 0xFF;
@@ -765,10 +845,37 @@ void OLED::drawFilledRect(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1, bool c
   }
 }
 
+void OLED::invertArea(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) {
+  // Ensure coordinates are within bounds
+  if (x0 >= OLED_WIDTH || y0 >= OLED_HEIGHT || x1 >= OLED_WIDTH || y1 >= OLED_HEIGHT) {
+    return;
+  }
+
+  const uint8_t startRow  = y0 / 8;
+  const uint8_t endRow    = y1 / 8;
+  const uint8_t startMask = 0xFF << (y0 % 8);
+  const uint8_t endMask   = 0xFF >> (7 - (y1 % 8));
+
+  for (uint8_t row = startRow; row <= endRow && row < drawPageCount; row++) {
+    uint8_t mask = 0xFF;
+    if (row == startRow) {
+      mask &= startMask;
+    }
+    if (row == endRow) {
+      mask &= endMask;
+    }
+
+    for (uint8_t x = x0; x <= x1; x++) {
+      stripPointers[row][x] ^= mask;
+    }
+  }
+}
+
 void OLED::drawHeatSymbol(uint32_t x10Watts) {
   // Draw symbol 14
-  // Then draw over it, the bottom 5 pixels always stay. 8 pixels above that are
-  // the levels masks the symbol nicely
+  // The glyph's top two rows are blank padding and are always cleared. The
+  // eight rows below them form the level indicator, while the bottom five
+  // pixels (the base plus its padding) always stay lit.
   uint8_t state = 0;
   if (x10Watts > 0) {
     const int32_t limit = getX10WattageLimits();
@@ -780,8 +887,10 @@ void OLED::drawHeatSymbol(uint32_t x10Watts) {
       }
     }
   }
-  // Then we want to draw down (16-(5+state)
+  // Clear rows 0..(9-state): at full power only the two blank padding rows are
+  // cleared, so the whole glyph is visible, while at zero power only the base stays.
   uint16_t cursor_x_temp = cursor_x;
+  int16_t  cursor_y_temp = cursor_y;
   drawSymbol(14);
   /*
        / / / / /
@@ -795,7 +904,7 @@ void OLED::drawHeatSymbol(uint32_t x10Watts) {
       What we are doing is aiming to clear a section of the screen, down to the base depending on how close we are to
       90% of the wattage limit. Larger numbers mean more heat, so we clear less of the screen.
   */
-  drawFilledRect(cursor_x_temp, 0, cursor_x_temp + 12, 2 + (8 - state), true);
+  drawFilledRect(cursor_x_temp, cursor_y_temp, cursor_x_temp + 12, cursor_y_temp + 1 + (8 - state), true);
 }
 
 bool OLED::isInitDone() { return initDone; }

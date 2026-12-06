@@ -87,7 +87,9 @@ OperatingMode guiHandleDraw(void) {
     newMode = OperatingMode::InitialisationDone;
 #endif
   case OperatingMode::StartupLogo:
+#ifndef DISABLE_BOOT_LOGO
     showBootLogo();
+#endif
 
     if (getSettingValue(SettingsOptions::AutoStartMode) == autoStartMode_t::SLEEP) {
       lastButtonTime = 0; // We mask the value so that sleep goes until the user presses a button
@@ -181,6 +183,9 @@ void guiRenderLoop(void) {
     case TransitionAnimation::Down:
       OLED::transitionScrollDown(context.viewEnterTime);
       break;
+    case TransitionAnimation::RowDown:
+      OLED::transitionScrollDown(context.viewEnterTime, OLED_ROW_HEIGHT);
+      break;
     case TransitionAnimation::Left:
       OLED::transitionSecondaryFramebuffer(false, context.viewEnterTime);
       break;
@@ -189,6 +194,10 @@ void guiRenderLoop(void) {
       break;
     case TransitionAnimation::Up:
       OLED::transitionScrollUp(context.viewEnterTime);
+      break;
+    case TransitionAnimation::RowUp:
+      OLED::transitionScrollUp(context.viewEnterTime, OLED_ROW_HEIGHT);
+      break;
 
     case TransitionAnimation::None:
     default:

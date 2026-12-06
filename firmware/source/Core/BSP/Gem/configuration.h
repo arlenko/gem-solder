@@ -62,12 +62,12 @@
  * OLED Brightness
  *
  */
-//   #define MIN_BRIGHTNESS     1   // Min OLED brightness selectable
-//   #define MAX_BRIGHTNESS     101 // Max OLED brightness selectable
-#define MIN_BRIGHTNESS     0   // Min OLED brightness selectable
-#define MAX_BRIGHTNESS     100 // Max OLED brightness selectable
-#define BRIGHTNESS_STEP    25  // OLED brightness increment
-#define DEFAULT_BRIGHTNESS 25  // default OLED brightness
+#define MIN_BRIGHTNESS 1   // Min OLED brightness selectable
+#define MAX_BRIGHTNESS 101 // Max OLED brightness selectable
+// #define MIN_BRIGHTNESS     0   // Min OLED brightness selectable
+// #define MAX_BRIGHTNESS     100 // Max OLED brightness selectable
+#define BRIGHTNESS_STEP    20 // OLED brightness increment
+#define DEFAULT_BRIGHTNESS 20 // default OLED brightness
 
 /**
  * Temp change settings
@@ -91,8 +91,8 @@
  * Detailed soldering screen
  * Detailed idle screen (off for first time users)
  */
-#define DETAILED_SOLDERING 0 // 0: Disable 1: Enable - Default 0
-#define DETAILED_IDLE      0 // 0: Disable 1: Enable - Default 0
+#define DETAILED_SOLDERING 1 // 0: Disable 1: Enable - Default 0
+#define DETAILED_IDLE      1 // 0: Disable 1: Enable - Default 0
 
 #define CUT_OUT_SETTING          0  // default to no cut-off voltage
 #define RECOM_VOL_CELL           33 // Minimum voltage per cell (Recommended 3.3V (33))
@@ -106,7 +106,7 @@
 
 // Thermal runaway protection
 #define THERMAL_RUNAWAY_TIME_SEC   10                     // Sustained heating window for the "no response" test
-#define THERMAL_RUNAWAY_TEMP_C     3                      // Minimum expected rise inside that window
+#define THERMAL_RUNAWAY_TEMP_C     10                     // Minimum expected rise inside that window
 #define THERMAL_RUNAWAY_PEGGED_RAW (ADC_MAX_READING - 64) // Reading pinned at the top of the ADC range
 #define THERMAL_RUNAWAY_PEGGED_SEC 3                      // How long the reading must stay pinned
 #define THERMAL_RUNAWAY_SETTLE_SEC 3                      // Ignore thermal lag right after the heater turns off
@@ -142,7 +142,6 @@
 #define I2C_SOFT_BUS_1 1
 #define I2C_SOFT_BUS_2 1
 
-#ifdef MODEL_Gem
 #define STAND_SENSE 1
 
 #define OP_AMP_CURRENT_SENSE_Rf         240 * 1000
@@ -173,16 +172,14 @@
 #define HARDWARE_MAX_WATTAGE_X10  1400
 #define FILTER_DISPLAYED_TIP_TEMP 8 // Filtering for GUI display
 
-#define TIP_PID_KP 45
-#define TIP_PID_KI 700
-#define TIP_PID_KD 8000
-// PID_DEBUG displays PID results on the detailed soldering screen
-// #define PID_DEBUG
+#define TIP_PID_KP 36 // x10W / °C
+#define TIP_PID_KI 8  // x10W / (°C*s)
+#define TIP_PID_KD 6  // x10W / (°C/s)
+// #define PID_DEBUG // PID_DEBUG displays PID results on the detailed soldering screen
 
 #define TIP_HAS_DIRECT_PWM 1
 #define POW_DC             1
 #define OLED_I2CBB1        1
-#define OLED_128x32        1
 #define OLED_FLIP          1
 #define TEMP_TMP36         1 // Gem uses MCP9700 which has the same characteristics as TMP36
 // #define TIP_TYPE_SUPPORT     1 // Support for tips of different types, i.e. resistance
@@ -193,12 +190,21 @@
 // so we use alternative approach of entering PD debug from system debug menu
 #define PD_DEBUG_ENTER_FROM_SYSTEM_DEBUG
 
-#define WS2812_ENABLE                 1
 #define STATUS_LED_MIN_BRIGHTNESS     0
 #define STATUS_LED_MAX_BRIGHTNESS     100
 #define STATUS_LED_BRIGHTNESS_STEP    5
 #define STATUS_LED_DEFAULT_BRIGHTNESS 100
+
+// Hardware specific defines
+#if defined(HW_REVISION_202608)
+#define OLED_128x32   1
+#define WS2812_ENABLE 1
+#else
+#define OLED_128x64 1
 #endif
+
+// Skip the boot logo/animation and hide its Settings entry.
+#define DISABLE_BOOT_LOGO 1
 
 #define FLASH_LOGOADDR      (0x08000000 + (62 * 1024))
 #define SETTINGS_START_PAGE (0x08000000 + (63 * 1024))

@@ -13,7 +13,7 @@
 #define OLED_MAX_X           (OLED_WIDTH - 1) // Max X coordinate
 
 void ui_draw_warning_undervoltage(void);
-void ui_draw_power_source_icon(void);                            // Draw a single character wide power source icon
+void ui_draw_power_source_icon(bool comact = false);             // Draw a single character wide power source icon
 void ui_draw_tip_temperature(bool symbol, const FontStyle font); // Draw tip temp, aware of conversions
 bool warnUser(const char *warning, const ButtonState buttons);   // Print a full screen warning to the user
 void ui_draw_cjc_sampling(const uint8_t num_dots);               // Draws the CJC info text and progress dots
@@ -28,7 +28,8 @@ void ui_draw_soldering_detailed_sleep(TemperatureType_t tipTemp);
 void ui_draw_soldering_basic_sleep(TemperatureType_t tipTemp);
 void ui_draw_soldering_profile_advanced(TemperatureType_t tipTemp, TemperatureType_t profileCurrentTargetTemp,
                                         uint32_t phaseElapsedSeconds, uint32_t phase, const uint32_t phaseTimeGoal);
-void ui_draw_heat_status(int16_t posX, bool boostModeOn);
+void ui_draw_heat_status(int16_t posX, int16_t posY, bool boostModeOn);
+void ui_draw_power_bar(uint8_t posX, uint8_t posY, uint8_t width, uint8_t height);
 
 // Temp change
 void ui_draw_temperature_change(void);
@@ -38,4 +39,7 @@ void ui_draw_usb_pd_debug_pdo(const uint8_t entry_num, const uint16_t min_voltag
                               const uint16_t current_a_x100, const uint16_t wattage);
 // Utils
 void printVoltage(void);
+void printHandleType(void);
+void printPowerSource(void);
+void printWattage(uint32_t x10Watt, FontStyle style);
 #endif // UI_DRAWING_UI_DRAWING_HPP_
