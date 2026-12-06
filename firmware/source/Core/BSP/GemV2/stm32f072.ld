@@ -1,14 +1,18 @@
-
+/* Linker script for Gem V2: STM32F072CB (128 KiB flash, 16 KiB RAM) */
 
 /* Entry Point */
 ENTRY(Reset_Handler)
 
 /* Highest address of the user mode stack */
-_estack = 0x20005000;    /* end of RAM */
+_estack = 0x20004000;    /* end of RAM */
 
 _Min_Heap_Size = 0x300;      /* required amount of heap  */
 _Min_Stack_Size = 1024; /* required amount of stack */
 
+/* GemV2 has no custom bootloader (the ROM system bootloader handles DFU), so
+ * __BOOTLDR_SIZE__ is 0 and the app starts at the beginning of flash.
+ * __FLASH_SIZE__ excludes the last two 2 KiB pages: boot logo and settings
+ * (FLASH_LOGOADDR / SETTINGS_START_PAGE in configuration.h). */
 __APP_BASE_ADDRESS__ = 0x08000000 + __BOOTLDR_SIZE__;
 __ROM_REGION_LENGTH__ = __FLASH_SIZE__ - __BOOTLDR_SIZE__;
 __FLASH_END_ADDR__ = __APP_BASE_ADDRESS__ + __ROM_REGION_LENGTH__;
@@ -16,10 +20,9 @@ __FLASH_END_ADDR__ = __APP_BASE_ADDRESS__ + __ROM_REGION_LENGTH__;
 /* Memories definition */
 MEMORY
 {
-  RAM (xrw)		: ORIGIN = 0x20000000, LENGTH = 20K
+  RAM (xrw)		: ORIGIN = 0x20000000, LENGTH = 16K
   ROM (rx)		: ORIGIN = __APP_BASE_ADDRESS__, LENGTH = __ROM_REGION_LENGTH__
 }
-/* ROM is normally 48K after the bootloader, however we allocate the last page for settings, and the second last one for display boot logo*/
 
 /* Sections */
 SECTIONS

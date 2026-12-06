@@ -6,7 +6,7 @@
 #include "Settings.h"
 #include "USBPD.h"
 #include "configuration.h"
-#include "stm32f1xx_hal.h"
+#include "stm32f0xx_hal.h"
 
 #ifdef POW_PD_STUSB4500
 // Cached source classification, refreshed once per power_check() cycle.

@@ -228,8 +228,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
       }
     }
 
-  } else if (htim->Instance == TIM1) {
-    // STM uses this for internal functions as a counter for timeouts
+  } else if (htim->Instance == TIM7) {
+    // TIM7 is the HAL time base (stm32f0xx_hal_timebase_TIM.c), used for HAL timeouts
     HAL_IncTick();
   }
 }

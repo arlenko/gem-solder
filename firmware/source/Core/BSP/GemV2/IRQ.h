@@ -12,7 +12,7 @@
 #include "I2C_Wrapper.hpp"
 #include "Setup.h"
 #include "main.hpp"
-#include "stm32f1xx_hal.h"
+#include "stm32f0xx_hal.h"
 
 #ifdef __cplusplus
 extern "C" {

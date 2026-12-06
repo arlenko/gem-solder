@@ -116,9 +116,9 @@
 // Vin_max = (3.3*(r1+r2))/(r2)
 // vdiv = (32768*4)/(vin_max*10)
 
-#if defined(MODEL_Gem) > 1
+#if defined(MODEL_GemV2) > 1
 #error "Multiple models defined!"
-#elif defined(MODEL_Gem) == 0
+#elif defined(MODEL_GemV2) == 0
 #error "No model defined!"
 #endif
 #define NEEDS_VBUS_PROBE 0
@@ -206,7 +206,7 @@
 // Skip the boot logo/animation and hide its Settings entry.
 #define DISABLE_BOOT_LOGO 1
 
-#define FLASH_LOGOADDR      (0x08000000 + (62 * 1024))
-#define SETTINGS_START_PAGE (0x08000000 + (63 * 1024))
+#define FLASH_LOGOADDR      (0x08000000 + (124 * 1024)) // STM32F072CB: 2 KiB pages, last two reserved
+#define SETTINGS_START_PAGE (0x08000000 + (126 * 1024))
 
 #endif /* CONFIGURATION_H_ */

@@ -7,13 +7,12 @@
 
 #include "BSP.h"
 #include "BSP_Flash.h"
-#include "stm32f1xx_hal.h"
+#include "stm32f0xx_hal.h"
 #include "string.h"
 
 void flash_save_buffer(const uint8_t *buffer, const uint16_t length) {
   FLASH_EraseInitTypeDef pEraseInit;
   pEraseInit.TypeErase    = FLASH_TYPEERASE_PAGES;
-  pEraseInit.Banks        = FLASH_BANK_1;
   pEraseInit.NbPages      = 1;
   pEraseInit.PageAddress  = (uint32_t)SETTINGS_START_PAGE;
   uint32_t failingAddress = 0;
@@ -23,7 +22,7 @@ void flash_save_buffer(const uint8_t *buffer, const uint16_t length) {
   HAL_Delay(1);
   resetWatchdog();
   HAL_FLASHEx_Erase(&pEraseInit, &failingAddress);
-  //^ Erase the page of flash (1024 bytes on this stm32)
+  //^ Erase the page of flash (2 KiB on the STM32F072)
   // erased the chunk
   // now we program it
   uint16_t *data = (uint16_t *)buffer;

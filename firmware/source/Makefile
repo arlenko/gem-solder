@@ -2,7 +2,7 @@ ifndef model
 model:=Gem
 endif
 
-ALL_GEM_MODELS=Gem
+ALL_GEM_MODELS=Gem GemV2
 ALL_MODELS=$(ALL_GEM_MODELS)
 
 ALL_HW_REVISIONS=202608
@@ -78,7 +78,7 @@ ALL_INCLUDES=$(shell find  ./Core -type d \( $(ALL_INCLUDES_EXCEPT) \) -prune -f
 ALL_SOURCE=$(shell find    ./Core -type d \( $(ALL_SOURCE_EXCEPT)   \) -prune -false -o \( -type f \( -name '*.c' -o -name '*.cpp' \) \) )
 
 # Device dependent settings
-ifeq ($(model),$(filter $(model),$(ALL_GEM_MODELS)))
+ifeq ($(model),Gem)
 $(info Building for Gem )
 DEVICE_BSP_DIR=./Core/BSP/Gem
 LDSCRIPT=./Core/BSP/Gem/stm32f103.ld
@@ -107,7 +107,38 @@ CPUFLAGS=-mcpu=cortex-m3  \
          -mfloat-abi=soft
 
 DEVICE_DFU_VID_PID=0x28E9:0x0189
-endif # ALL_GEM_MODELS
+endif # Gem
+
+ifeq ($(model),GemV2)
+$(info Building for Gem V2 )
+DEVICE_BSP_DIR=./Core/BSP/GemV2
+LDSCRIPT=./Core/BSP/GemV2/stm32f072.ld
+
+# STM32F072CB: 128 KiB flash in 2 KiB pages. The last two pages hold the boot
+# logo and settings (configuration.h), so the app gets 124 KiB.
+# No custom bootloader: the ROM system bootloader provides DFU.
+flash_size=124k
+bootldr_size=0x0
+DEVICE_DFU_ADDRESS=0x08000000
+
+DEV_GLOBAL_DEFS=-D STM32F072xB         \
+                -D STM32F0             \
+                -D STM32               \
+                -D USE_HAL_DRIVER      \
+                -D USE_RTOS_SYSTICK    \
+                -finline-limit=9999999
+
+DEV_LDFLAGS=-Wl,--wrap=printf  -Wl,--no-wchar-size-warning
+DEV_AFLAGS=
+DEV_CFLAGS=
+DEV_CXXFLAGS=
+CPUFLAGS=-mcpu=cortex-m0  \
+         -mthumb          \
+         -mfloat-abi=soft
+
+# ST ROM DFU bootloader
+DEVICE_DFU_VID_PID=0x0483:0xDF11
+endif # GemV2
 
 DEVICE_BSP_INCLUDE_DIRS:= ${shell find ${DEVICE_BSP_DIR} -type d -print}
 THREADS_INCLUDE_DIRS:= ${shell find ${THREADS_DIR} -type d -print}

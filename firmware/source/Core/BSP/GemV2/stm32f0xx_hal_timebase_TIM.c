@@ -1,6 +1,6 @@
 /**
  ******************************************************************************
- * @file    stm32f1xx_hal_timebase_TIM.c
+ * @file    stm32f0xx_hal_timebase_TIM.c
  * @brief   HAL time base based on the hardware TIM.
  ******************************************************************************
  * This notice applies to any and all portions of this file
@@ -46,109 +46,84 @@
  ******************************************************************************
  */
 
-/* Includes ------------------------------------------------------------------*/
-#include "stm32f1xx_hal.h"
-#include "stm32f1xx_hal_tim.h"
-/** @addtogroup STM32F7xx_HAL_Examples
- * @{
+
+/*
+ * HAL time base on TIM7 (a basic timer) for the STM32F072.
+ * TIM7 has no outputs or ADC trigger, so using it for the HAL tick leaves
+ * TIM1/TIM2/TIM3/TIM15 free for the tip PWM and ADC triggering.
+ * The 1 ms update interrupt is routed to HAL_IncTick() by
+ * HAL_TIM_PeriodElapsedCallback() in BSP.cpp.
  */
 
-/** @addtogroup HAL_TimeBase
- * @{
- */
+#include "stm32f0xx_hal.h"
+#include "stm32f0xx_hal_tim.h"
 
-/* Private typedef -----------------------------------------------------------*/
-/* Private define ------------------------------------------------------------*/
-/* Private macro -------------------------------------------------------------*/
-/* Private variables ---------------------------------------------------------*/
-TIM_HandleTypeDef htim1;
-uint32_t          uwIncrementState = 0;
-/* Private function prototypes -----------------------------------------------*/
-/* Private functions ---------------------------------------------------------*/
+TIM_HandleTypeDef htimTick;
 
-/**
- * @brief  This function configures the TIM1 as a time base source.
- *         The time source is configured  to have 1ms time base with a dedicated
- *         Tick interrupt priority.
- * @note   This function is called  automatically at the beginning of program after
- *         reset by HAL_Init() or at any time when clock is configured, by HAL_RCC_ClockConfig().
- * @param  TickPriority: Tick interrupt priorty.
- * @retval HAL status
- */
 HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority) {
   RCC_ClkInitTypeDef clkconfig;
-  uint32_t           uwTimclock       = 0;
-  uint32_t           uwPrescalerValue = 0;
+  uint32_t           uwTimclock;
+  uint32_t           uwPrescalerValue;
   uint32_t           pFLatency;
+  HAL_StatusTypeDef  status;
 
-  /*Configure the TIM1 IRQ priority */
-  HAL_NVIC_SetPriority(TIM1_UP_IRQn, TickPriority, 0);
+  // Cortex-M0 only has 4 priority levels
+  if (TickPriority >= (1UL << __NVIC_PRIO_BITS)) {
+    return HAL_ERROR;
+  }
 
-  /* Enable the TIM1 global Interrupt */
-  HAL_NVIC_EnableIRQ(TIM1_UP_IRQn);
-
-  /* Enable TIM1 clock */
-  __HAL_RCC_TIM1_CLK_ENABLE();
+  /* Enable TIM7 clock */
+  __HAL_RCC_TIM7_CLK_ENABLE();
 
   /* Get clock configuration */
   HAL_RCC_GetClockConfig(&clkconfig, &pFLatency);
 
-  /* Compute TIM1 clock */
-  uwTimclock = HAL_RCC_GetPCLK2Freq();
+  /* Compute TIM7 clock: timers run at 2x PCLK when the APB prescaler is not 1 */
+  if (clkconfig.APB1CLKDivider == RCC_HCLK_DIV1) {
+    uwTimclock = HAL_RCC_GetPCLK1Freq();
+  } else {
+    uwTimclock = 2U * HAL_RCC_GetPCLK1Freq();
+  }
 
-  /* Compute the prescaler value to have TIM1 counter clock equal to 1MHz */
-  uwPrescalerValue = (uint32_t)((uwTimclock / 1000000) - 1);
+  /* Compute the prescaler value to have TIM7 counter clock equal to 1MHz */
+  uwPrescalerValue = (uint32_t)((uwTimclock / 1000000U) - 1U);
 
-  /* Initialize TIM1 */
-  htim1.Instance = TIM1;
+  /* Initialize TIM7 */
+  htimTick.Instance = TIM7;
 
   /* Initialize TIMx peripheral as follow:
-   + Period = [(TIM1CLK/1000) - 1]. to have a (1/1000) s time base.
+   + Period = [(TIM7CLK/1000) - 1]. to have a (1/1000) s time base.
    + Prescaler = (uwTimclock/1000000 - 1) to have a 1MHz counter clock.
    + ClockDivision = 0
    + Counter direction = Up
    */
-  htim1.Init.Period        = (1000000 / 1000) - 1;
-  htim1.Init.Prescaler     = uwPrescalerValue;
-  htim1.Init.ClockDivision = 0;
-  htim1.Init.CounterMode   = TIM_COUNTERMODE_UP;
-  if (HAL_TIM_Base_Init(&htim1) == HAL_OK) {
+  htimTick.Init.Period            = (1000000U / 1000U) - 1U;
+  htimTick.Init.Prescaler         = uwPrescalerValue;
+  htimTick.Init.ClockDivision     = 0U;
+  htimTick.Init.CounterMode       = TIM_COUNTERMODE_UP;
+  htimTick.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  status                          = HAL_TIM_Base_Init(&htimTick);
+  if (status == HAL_OK) {
     /* Start the TIM time Base generation in interrupt mode */
-    return HAL_TIM_Base_Start_IT(&htim1);
+    status = HAL_TIM_Base_Start_IT(&htimTick);
+    if (status == HAL_OK) {
+      /* Configure and enable the TIM7 global interrupt */
+      HAL_NVIC_SetPriority(TIM7_IRQn, TickPriority, 0);
+      HAL_NVIC_EnableIRQ(TIM7_IRQn);
+      uwTickPrio = TickPriority;
+    }
   }
 
   /* Return function status */
-  return HAL_ERROR;
+  return status;
 }
 
-/**
- * @brief  Suspend Tick increment.
- * @note   Disable the tick increment by disabling TIM1 update interrupt.
- * @param  None
- * @retval None
- */
 void HAL_SuspendTick(void) {
-  /* Disable TIM1 update Interrupt */
-  __HAL_TIM_DISABLE_IT(&htim1, TIM_IT_UPDATE);
+  /* Disable TIM7 update Interrupt */
+  __HAL_TIM_DISABLE_IT(&htimTick, TIM_IT_UPDATE);
 }
 
-/**
- * @brief  Resume Tick increment.
- * @note   Enable the tick increment by Enabling TIM1 update interrupt.
- * @param  None
- * @retval None
- */
 void HAL_ResumeTick(void) {
-  /* Enable TIM1 Update interrupt */
-  __HAL_TIM_ENABLE_IT(&htim1, TIM_IT_UPDATE);
+  /* Enable TIM7 Update interrupt */
+  __HAL_TIM_ENABLE_IT(&htimTick, TIM_IT_UPDATE);
 }
-
-/**
- * @}
- */
-
-/**
- * @}
- */
-
-/************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/

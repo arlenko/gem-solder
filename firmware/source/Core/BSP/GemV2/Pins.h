@@ -9,7 +9,7 @@
 #define BSP_MINIWARE_PINS_H_
 #include "configuration.h"
 
-#ifdef MODEL_Gem
+#ifdef MODEL_GemV2
 
 #define KEY_A_Pin             GPIO_PIN_9
 #define KEY_A_GPIO_Port       GPIOB

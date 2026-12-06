@@ -9,7 +9,7 @@
 #include "QC3.h"
 #include "Settings.h"
 #include "configuration.h"
-#include "stm32f1xx_hal.h"
+#include "stm32f0xx_hal.h"
 
 #ifdef POW_QC
 void QC_DPlusZero_Six() {
