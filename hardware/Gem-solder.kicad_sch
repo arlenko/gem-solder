@@ -10220,6 +10220,12 @@
 		(uuid "9f81d269-91ba-463d-ab4c-85a7a58555bb")
 	)
 	(junction
+		(at 125.73 199.39)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "a098f037-f429-4a6c-bb9b-04dcf8392ec6")
+	)
+	(junction
 		(at 68.58 146.05)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -11357,7 +11363,7 @@
 	)
 	(wire
 		(pts
-			(xy 142.24 203.2) (xy 142.24 201.93)
+			(xy 143.51 200.66) (xy 143.51 199.39)
 		)
 		(stroke
 			(width 0)
@@ -11497,7 +11503,7 @@
 	)
 	(wire
 		(pts
-			(xy 142.24 201.93) (xy 140.97 201.93)
+			(xy 143.51 199.39) (xy 142.24 199.39)
 		)
 		(stroke
 			(width 0)
@@ -12047,6 +12053,16 @@
 	)
 	(wire
 		(pts
+			(xy 125.73 205.74) (xy 125.73 207.01)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6726a2a4-9aad-4000-8fe6-3ba296e2244c")
+	)
+	(wire
+		(pts
 			(xy 105.41 220.98) (xy 109.22 220.98)
 		)
 		(stroke
@@ -12567,6 +12583,16 @@
 	)
 	(wire
 		(pts
+			(xy 125.73 199.39) (xy 125.73 200.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8d75096f-b322-40b5-b2c0-772046e78d47")
+	)
+	(wire
+		(pts
 			(xy 125.73 232.41) (xy 125.73 223.52)
 		)
 		(stroke
@@ -12697,7 +12723,7 @@
 	)
 	(wire
 		(pts
-			(xy 124.46 200.66) (xy 124.46 201.93)
+			(xy 125.73 198.12) (xy 125.73 199.39)
 		)
 		(stroke
 			(width 0)
@@ -13337,7 +13363,7 @@
 	)
 	(wire
 		(pts
-			(xy 124.46 201.93) (xy 125.73 201.93)
+			(xy 125.73 199.39) (xy 127 199.39)
 		)
 		(stroke
 			(width 0)
@@ -15467,7 +15493,7 @@
 	)
 	(symbol
 		(lib_id "power:+3.3V")
-		(at 124.46 200.66 0)
+		(at 125.73 198.12 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -15477,7 +15503,7 @@
 		(dnp no)
 		(uuid "0b0ac944-3318-43bd-8a7b-2aec06cfc712")
 		(property "Reference" "#PWR027"
-			(at 124.46 204.47 0)
+			(at 125.73 201.93 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15488,7 +15514,7 @@
 			)
 		)
 		(property "Value" "+3.3V"
-			(at 124.46 196.85 0)
+			(at 125.73 194.31 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -15498,7 +15524,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 124.46 200.66 0)
+			(at 125.73 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15509,7 +15535,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 124.46 200.66 0)
+			(at 125.73 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15520,7 +15546,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+3.3V\""
-			(at 124.46 200.66 0)
+			(at 125.73 198.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20212,6 +20238,83 @@
 			(project "Gem-solder"
 				(path "/e995e176-4cc5-4712-82b3-f345b748de65"
 					(reference "C12")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 125.73 207.01 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3be7e0d3-6b83-421a-b1d3-0b6c9a9145d1")
+		(property "Reference" "#PWR068"
+			(at 125.73 213.36 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 125.73 211.328 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 125.73 207.01 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 125.73 207.01 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 125.73 207.01 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "7ab19efc-063a-44d2-a9a2-c661a0521c8c")
+		)
+		(instances
+			(project "Gem-solder"
+				(path "/e995e176-4cc5-4712-82b3-f345b748de65"
+					(reference "#PWR068")
 					(unit 1)
 				)
 			)
@@ -25293,7 +25396,7 @@
 	)
 	(symbol
 		(lib_id "Amplifier_Operational:AD8620")
-		(at 133.35 199.39 90)
+		(at 134.62 196.85 90)
 		(unit 3)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -25304,7 +25407,7 @@
 		(fields_autoplaced yes)
 		(uuid "825639bb-02b8-4cdb-9065-57bf806fc615")
 		(property "Reference" "U1"
-			(at 133.35 196.85 90)
+			(at 134.62 194.31 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -25314,7 +25417,7 @@
 			)
 		)
 		(property "Value" "AD8629ARZ"
-			(at 133.35 199.39 90)
+			(at 134.62 196.85 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -25324,7 +25427,7 @@
 			)
 		)
 		(property "Footprint" "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
-			(at 133.35 199.39 0)
+			(at 134.62 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25335,7 +25438,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.analog.com/media/en/technical-documentation/data-sheets/AD8610_8620.pdf"
-			(at 133.35 199.39 0)
+			(at 134.62 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25346,7 +25449,7 @@
 			)
 		)
 		(property "Description" "Dual Precision, Very Low Noise, Low Input Bias Current, Wide Bandwidth JFET Operational Amplifiers, SOIC-8"
-			(at 133.35 199.39 0)
+			(at 134.62 196.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25357,7 +25460,7 @@
 			)
 		)
 		(property "LCSC Part Number" "C23487"
-			(at 133.35 199.39 90)
+			(at 134.62 196.85 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25368,7 +25471,7 @@
 			)
 		)
 		(property "MPN" "AD8629ARZ-REEL7"
-			(at 133.35 199.39 90)
+			(at 134.62 196.85 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25379,7 +25482,7 @@
 			)
 		)
 		(property "Manufacturer" "ADI"
-			(at 133.35 199.39 90)
+			(at 134.62 196.85 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25390,7 +25493,7 @@
 			)
 		)
 		(property "Type" "SMD"
-			(at 133.35 199.39 90)
+			(at 134.62 196.85 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -31203,7 +31306,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 142.24 203.2 0)
+		(at 143.51 200.66 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -31213,7 +31316,7 @@
 		(dnp no)
 		(uuid "c9c410df-3757-4d06-8f75-c8b55b3470d5")
 		(property "Reference" "#PWR033"
-			(at 142.24 209.55 0)
+			(at 143.51 207.01 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -31224,7 +31327,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 142.24 207.518 0)
+			(at 143.51 204.978 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -31234,7 +31337,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 142.24 203.2 0)
+			(at 143.51 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -31245,7 +31348,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 142.24 203.2 0)
+			(at 143.51 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -31256,7 +31359,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 142.24 203.2 0)
+			(at 143.51 200.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -31951,6 +32054,132 @@
 			(project "Gem-solder"
 				(path "/e995e176-4cc5-4712-82b3-f345b748de65"
 					(reference "Q2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Small")
+		(at 125.73 203.2 0)
+		(mirror y)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "d3a92901-6c6c-4a4e-ab92-2b342ddba47a")
+		(property "Reference" "C26"
+			(at 123.952 201.93 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1u"
+			(at 123.952 204.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 125.73 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 125.73 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 125.73 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part Number" "C85862"
+			(at 125.73 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "GCM188R71E105KA64D"
+			(at 125.73 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "muRata"
+			(at 125.73 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Type" "SMD"
+			(at 125.73 203.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6119061e-9bc4-4607-bd29-00e80e885b02")
+		)
+		(pin "2"
+			(uuid "b820470f-f1c7-40cf-a8c1-8c27da5fef88")
+		)
+		(instances
+			(project "Gem-solder"
+				(path "/e995e176-4cc5-4712-82b3-f345b748de65"
+					(reference "C26")
 					(unit 1)
 				)
 			)
